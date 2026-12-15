@@ -4,6 +4,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
@@ -24,7 +26,7 @@ public class DemarcadorItem extends Item {
     public ActionResult useOnBlock(ItemUsageContext ctx) {
         PlayerEntity player = ctx.getPlayer();
         if (player == null || !(ctx.getWorld() instanceof ServerWorld world)) return ActionResult.SUCCESS;
-        if (!player.hasPermissionLevel(2)) {
+        if (!(player instanceof ServerPlayerEntity sp && Rede.podeDemarcar(sp))) {
             player.sendMessage(Text.literal("Só operadores podem demarcar áreas."), true);
             return ActionResult.FAIL;
         }
@@ -38,6 +40,7 @@ public class DemarcadorItem extends Item {
             player.sendMessage(Text.literal("Canto 1 marcado. Clique no canto oposto."), true);
         } else {
             Mercado.get(world).criarArea(cantos.remove(player.getUuid()), pos);
+            ServerPlayNetworking.send((ServerPlayerEntity) player, new Rede.AbrirNome(pos));
             player.sendMessage(Text.literal("Área criada!"), true);
         }
         return ActionResult.SUCCESS;

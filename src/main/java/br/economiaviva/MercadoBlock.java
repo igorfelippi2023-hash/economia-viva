@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.BlockHitResult;
@@ -25,12 +26,7 @@ public class MercadoBlock extends Block {
             player.sendMessage(Text.literal("Mercado zerado."), false);
             return ActionResult.SUCCESS;
         }
-        player.sendMessage(Text.literal("Mercado da " + m.regiao(pos)), false);
-        if (m.precos(pos).isEmpty()) player.sendMessage(Text.literal("Preços normais."), false);
-        m.precos(pos).forEach((item, v) -> {
-            long pct = Math.round((Math.max(0.5, Math.min(2.0, 1 + v * 0.02)) - 1) * 100);
-            player.sendMessage(Text.literal(item + ": " + (pct > 0 ? "+" : "") + pct + "%"), false);
-        });
+        if (player instanceof ServerPlayerEntity sp) Rede.enviarStatus(sp, pos);
         return ActionResult.SUCCESS;
     }
 }
