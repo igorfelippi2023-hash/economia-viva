@@ -36,10 +36,7 @@ public class EconomiaViva implements ModInitializer {
             g.add(demarcador);
         });
 
-        // A cada minuto os preços voltam um pouco ao normal
-        ServerTickEvents.END_WORLD_TICK.register(world -> {
-            if (world.getTime() % 1200 == 0) Mercado.get(world).esfriar(world.getTime());
-        });
+        ServerTickEvents.END_WORLD_TICK.register(Producao::tick);
 
         // Cada jogador ganha o demarcador na primeira entrada
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

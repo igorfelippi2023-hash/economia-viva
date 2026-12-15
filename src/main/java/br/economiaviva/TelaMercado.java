@@ -19,7 +19,7 @@ public class TelaMercado extends Screen {
     }
 
     private int porPagina() {
-        return Math.max(1, (height - 90) / 18);
+        return Math.max(1, (height - 100) / 18);
     }
 
     @Override
@@ -38,11 +38,13 @@ public class TelaMercado extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
-        int x = width / 2 - 100;
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 12, 0xFFFFD860);
+        int x = width / 2 - 130;
+        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, 0xFFFFD860);
+        ctx.drawCenteredTextWithShadow(textRenderer, status.resumo(), width / 2, 19, 0xFFFFFFFF);
         ctx.drawTextWithShadow(textRenderer, "Item", x + 22, 30, 0xFFAAAAAA);
-        ctx.drawTextWithShadow(textRenderer, "Estoque", x + 120, 30, 0xFFAAAAAA);
-        ctx.drawTextWithShadow(textRenderer, "Preço", x + 170, 30, 0xFFAAAAAA);
+        ctx.drawTextWithShadow(textRenderer, "Estoque", x + 130, 30, 0xFFAAAAAA);
+        ctx.drawTextWithShadow(textRenderer, "Preço", x + 180, 30, 0xFFAAAAAA);
+        ctx.drawTextWithShadow(textRenderer, "Por min", x + 225, 30, 0xFFAAAAAA);
         int y = 42;
         int fim = Math.min(status.linhas().size(), (pagina + 1) * porPagina());
         for (int i = pagina * porPagina(); i < fim; i++) {
@@ -50,9 +52,10 @@ public class TelaMercado extends Screen {
             ItemStack stack = new ItemStack(Registries.ITEM.get(Identifier.of(l.item())));
             ctx.drawItem(stack, x, y);
             ctx.drawTextWithShadow(textRenderer, stack.getName(), x + 22, y + 4, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(textRenderer, String.valueOf(l.estoque()), x + 120, y + 4, 0xFFFFFFFF);
+            ctx.drawTextWithShadow(textRenderer, String.valueOf(l.estoque()), x + 130, y + 4, 0xFFFFFFFF);
             int cor = l.pct() > 0 ? 0xFFFF6060 : l.pct() < 0 ? 0xFF60FF60 : 0xFFFFFFFF;
-            ctx.drawTextWithShadow(textRenderer, (l.pct() > 0 ? "+" : "") + l.pct() + "%", x + 170, y + 4, cor);
+            ctx.drawTextWithShadow(textRenderer, (l.pct() > 0 ? "+" : "") + l.pct() + "%", x + 180, y + 4, cor);
+            ctx.drawTextWithShadow(textRenderer, l.fluxo(), x + 225, y + 4, 0xFFAAAAAA);
             y += 18;
         }
     }

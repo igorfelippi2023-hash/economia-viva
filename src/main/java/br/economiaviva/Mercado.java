@@ -35,7 +35,10 @@ public class Mercado extends PersistentState {
                     .optionalFieldOf("desvio", Map.of()).forGetter(m -> m.desvio),
             Codec.unboundedMap(Codec.STRING, Codec.LONG)
                     .optionalFieldOf("travas", Map.of()).forGetter(m -> m.travas),
-            Codec.STRING.listOf().optionalFieldOf("kits", List.of()).forGetter(m -> m.kits)
+            Codec.STRING.listOf().optionalFieldOf("kits", List.of()).forGetter(m -> m.kits),
+            Codec.LONG.optionalFieldOf("periodo", -1L).forGetter(m -> m.periodo),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG)
+                    .optionalFieldOf("vistos", Map.of()).forGetter(m -> m.vistos)
     ).apply(i, Mercado::new));
 
     private static final PersistentStateType<Mercado> TIPO =
@@ -46,9 +49,14 @@ public class Mercado extends PersistentState {
     private final Map<String, Long> travas = new HashMap<>();
     private final List<String> kits = new ArrayList<>();
 
+    private long periodo = -1;
+    private final Map<String, Long> vistos = new HashMap<>();
+
     public Mercado() {}
 
-    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k) {
+    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis) {
+        periodo = per;
+        vistos.putAll(vis);
         areas.addAll(a);
         d.forEach((r, v) -> desvio.put(r, new HashMap<>(v)));
         travas.putAll(t);
@@ -104,19 +112,39 @@ public class Mercado extends PersistentState {
 
     /** Muito estoque barateia, pouco estoque encarece. */
     public double fator(BlockPos p, String item) {
-        return Math.max(0.5, Math.min(2.0, 1 + (NORMAL - estoque(p, item)) * 0.0025));
+        return Math.max(0.25, Math.min(4.0, (double) NORMAL / Math.max(1, estoque(p, item))));
     }
 
     public double fator(BlockPos p, Item item) {
         return fator(p, Registries.ITEM.getId(item).toString());
     }
 
-    public void mudarEstoque(BlockPos p, Item item, int quantidade) {
+    public void mudarEstoque(BlockPos p, Item item, double quantidade) {
         desvio.computeIfAbsent(chave(p), k -> new HashMap<>())
-                .merge(Registries.ITEM.getId(item).toString(), (double) quantidade, Double::sum);
+                .merge(Registries.ITEM.getId(item).toString(), quantidade, Double::sum);
         desvio.get(chave(p)).computeIfPresent(Registries.ITEM.getId(item).toString(),
-                (k, v) -> Math.max(-NORMAL, Math.min(900, v)));
+                (k, v) -> Math.max(1 - NORMAL, Math.min(900, v)));
         markDirty();
+    }
+
+    /** Verdadeiro uma vez a cada 2 dias de jogo: estoques e travas voltam ao normal. */
+    public boolean novoPeriodo(long atual) {
+        if (periodo == atual) return false;
+        boolean primeiro = periodo < 0;
+        periodo = atual;
+        if (!primeiro) {
+            desvio.clear();
+            travas.clear();
+        }
+        markDirty();
+        return !primeiro;
+    }
+
+    /** Verdadeiro se este villager ainda não repôs as ofertas neste período. */
+    public boolean repor(String villager) {
+        Long antes = vistos.put(villager, periodo);
+        markDirty();
+        return antes != null && antes != periodo;
     }
 
     public void travar(String chave, long ate) {
@@ -137,16 +165,6 @@ public class Mercado extends PersistentState {
 
     public void zerar(BlockPos p) {
         desvio.remove(chave(p));
-        markDirty();
-    }
-
-    /** Chamado a cada minuto: o estoque volta 5% em direção ao normal. */
-    public void esfriar(long agora) {
-        desvio.values().forEach(m -> {
-            m.replaceAll((k, v) -> v * 0.95);
-            m.values().removeIf(v -> Math.abs(v) < 0.5);
-        });
-        travas.values().removeIf(t -> t <= agora);
         markDirty();
     }
 }

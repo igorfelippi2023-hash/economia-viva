@@ -15,18 +15,20 @@ import net.minecraft.util.math.BlockPos;
 import java.util.*;
 
 public final class Rede {
-    public record Linha(String item, int estoque, int pct) {
+    public record Linha(String item, int estoque, int pct, String fluxo) {
         static final PacketCodec<RegistryByteBuf, Linha> CODEC = PacketCodec.tuple(
                 PacketCodecs.STRING, Linha::item,
                 PacketCodecs.VAR_INT, Linha::estoque,
                 PacketCodecs.VAR_INT, Linha::pct,
+                PacketCodecs.STRING, Linha::fluxo,
                 Linha::new);
     }
 
-    public record Status(String nome, List<Linha> linhas) implements CustomPayload {
+    public record Status(String nome, String resumo, List<Linha> linhas) implements CustomPayload {
         public static final Id<Status> ID = new Id<>(EconomiaViva.id("status"));
         static final PacketCodec<RegistryByteBuf, Status> CODEC = PacketCodec.tuple(
                 PacketCodecs.STRING, Status::nome,
+                PacketCodecs.STRING, Status::resumo,
                 Linha.CODEC.collect(PacketCodecs.toList()), Status::linhas,
                 Status::new);
         public Id<Status> getId() { return ID; }
@@ -65,11 +67,22 @@ public final class Rede {
                 Items.COAL, Items.IRON_INGOT, Items.STICK)) {
             itens.add(Registries.ITEM.getId(item).toString());
         }
+        ServerWorld world = (ServerWorld) p.getWorld();
+        int total = 0, trabalhando = 0;
+        Map<String, Double> fluxos = new HashMap<>();
+        for (var v : Producao.villagers(world)) {
+            if (!m.nome(v.getBlockPos()).equals(m.nome(pos))) continue;
+            total++;
+            String prof = Producao.profissao(v);
+            if (!prof.equals("none") && !prof.equals("nitwit")) trabalhando++;
+            Producao.fluxo(v).forEach((i, q) -> fluxos.merge(Registries.ITEM.getId(i).toString(), q, Double::sum));
+        }
         List<Linha> linhas = new ArrayList<>();
         for (String item : itens) {
-            linhas.add(new Linha(item, m.estoque(pos, item), (int) Math.round((m.fator(pos, item) - 1) * 100)));
+            linhas.add(new Linha(item, m.estoque(pos, item), (int) Math.round((m.fator(pos, item) - 1) * 100),
+                    String.format("%+.1f", fluxos.getOrDefault(item, 0.0))));
         }
-        ServerPlayNetworking.send(p, new Status(m.nome(pos), linhas));
+        ServerPlayNetworking.send(p, new Status(m.nome(pos), "Villagers: " + total + "  Com bancada: " + trabalhando, linhas));
     }
 
     static void registrar() {
