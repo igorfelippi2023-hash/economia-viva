@@ -26,6 +26,11 @@ public class Cliente implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Rede.AbrirNome.ID,
                 (payload, ctx) -> ctx.client().setScreen(new TelaNome(payload.pos())));
 
+        ClientPlayNetworking.registerGlobalReceiver(Rede.Troca.ID, (payload, ctx) -> {
+            TelaTroca nova = new TelaTroca(payload);
+            if (ctx.client().currentScreen instanceof TelaTroca antiga) nova.manter(antiga);
+            ctx.client().setScreen(nova);
+        });
         ClientPlayNetworking.registerGlobalReceiver(Rede.Tela.ID, (payload, ctx) -> {
             int pagina = ctx.client().currentScreen instanceof TelaLoja t && t.mesma(payload) ? t.pagina : 0;
             ctx.client().setScreen(new TelaLoja(payload, pagina));

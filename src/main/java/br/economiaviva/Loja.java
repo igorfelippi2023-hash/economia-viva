@@ -111,29 +111,20 @@ public final class Loja {
         Mercado m = Mercado.get((ServerWorld) p.getWorld());
         BlockPos pos = v.getBlockPos();
         String vila = m.vila(pos), moeda = moeda(m.nome(pos));
-        List<Rede.Opcao> linhas = new ArrayList<>();
         int qtd = quantidades.getOrDefault(p.getUuid(), 1);
-        if (!peloCelular) {
-            linhas.add(new Rede.Opcao("", "Quantidade por clique: " + qtd, "Mudar",
-                    "qtd|" + v.getUuidAsString(), "", ""));
-        }
+        List<Rede.Prod> produtos = new ArrayList<>();
         for (Bem b : bens(Producao.profissao(v))) {
             String id = Registries.ITEM.getId(b.item()).toString();
             int bruto = m.bruto(pos, id);
-            if (peloCelular) {
-                linhas.add(new Rede.Opcao(id, unitario(b.preco(), bruto) + " " + moeda + " cada  (estoque "
-                        + m.estoque(pos, id) + ")", "", "", "", ""));
-            } else {
-                String acao = "|" + v.getUuidAsString() + "|" + id;
-                linhas.add(new Rede.Opcao(id, "Paga " + total(b.preco(), bruto, qtd, false) + " | Ganha "
-                        + total(b.preco(), bruto, qtd, true) + " | Est. " + m.estoque(pos, id),
-                        "Vender", "vender" + acao, "Comprar", "comprar" + acao));
-            }
+            produtos.add(new Rede.Prod(id, m.estoque(pos, id),
+                    unitario(b.preco(), bruto), unitario(b.preco(), bruto + 1),
+                    total(b.preco(), bruto, qtd, false), total(b.preco(), bruto, qtd, true)));
         }
-        if (peloCelular) linhas.add(new Rede.Opcao("", "", "Voltar", "lista", "", ""));
-        enviar(p, nome(v) + " - " + emPortugues(Producao.profissao(v)),
-                "Você: " + m.saldo(conta(p, vila), 0) + " " + moeda + "   Ele: "
-                        + m.saldo("v|" + v.getUuidAsString(), 500) + " " + moeda, linhas);
+        ServerPlayNetworking.send(p, new Rede.Troca(
+                nome(v) + " - " + emPortugues(Producao.profissao(v)),
+                "Seu dinheiro: " + m.saldo(conta(p, vila), 0) + " " + moeda + "   |   Dele: "
+                        + m.saldo("v|" + v.getUuidAsString(), 500),
+                qtd, peloCelular ? "" : v.getUuidAsString(), produtos));
     }
 
     static void abrirBanco(ServerPlayerEntity p, VillagerEntity v) {
@@ -170,9 +161,10 @@ public final class Loja {
             return;
         }
         if (v.squaredDistanceTo(p) > 64) return;
-        if (a[0].equals("qtd")) {
-            int atual = quantidades.getOrDefault(p.getUuid(), 1);
-            quantidades.put(p.getUuid(), atual == 1 ? 10 : atual == 10 ? 64 : 1);
+        if (a[0].equals("qtd") && a.length == 3) {
+            List<Integer> passos = List.of(1, 5, 10, 16, 32, 64);
+            int i = passos.indexOf(quantidades.getOrDefault(p.getUuid(), 1)) + (a[2].equals("+") ? 1 : -1);
+            quantidades.put(p.getUuid(), passos.get(Math.max(0, Math.min(passos.size() - 1, i))));
             abrirVillager(p, v, false);
             return;
         }

@@ -78,6 +78,24 @@ public final class Rede {
         public Id<Acao> getId() { return ID; }
     }
 
+    public record Prod(String item, int estoque, int precoC, int precoV, int totalC, int totalV) {
+        static final PacketCodec<RegistryByteBuf, Prod> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, Prod::item, PacketCodecs.VAR_INT, Prod::estoque,
+                PacketCodecs.VAR_INT, Prod::precoC, PacketCodecs.VAR_INT, Prod::precoV,
+                PacketCodecs.VAR_INT, Prod::totalC, PacketCodecs.VAR_INT, Prod::totalV, Prod::new);
+    }
+
+    /** villager vazio = só consulta (celular). */
+    public record Troca(String titulo, String rodape, int qtd, String villager, List<Prod> produtos)
+            implements CustomPayload {
+        public static final Id<Troca> ID = new Id<>(EconomiaViva.id("troca"));
+        static final PacketCodec<RegistryByteBuf, Troca> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, Troca::titulo, PacketCodecs.STRING, Troca::rodape,
+                PacketCodecs.VAR_INT, Troca::qtd, PacketCodecs.STRING, Troca::villager,
+                Prod.CODEC.collect(PacketCodecs.toList()), Troca::produtos, Troca::new);
+        public Id<Troca> getId() { return ID; }
+    }
+
     static boolean podeDemarcar(ServerPlayerEntity p) {
         return p.hasPermissionLevel(2) || ((ServerWorld) p.getWorld()).getServer().isSingleplayer();
     }
@@ -113,6 +131,7 @@ public final class Rede {
         PayloadTypeRegistry.playC2S().register(Pedir.ID, Pedir.CODEC);
         PayloadTypeRegistry.playC2S().register(Nome.ID, Nome.CODEC);
         PayloadTypeRegistry.playS2C().register(Tela.ID, Tela.CODEC);
+        PayloadTypeRegistry.playS2C().register(Troca.ID, Troca.CODEC);
         PayloadTypeRegistry.playC2S().register(Acao.ID, Acao.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Acao.ID, (payload, ctx) -> Loja.acao(ctx.player(), payload.acao()));
         ServerPlayNetworking.registerGlobalReceiver(Pedir.ID,
