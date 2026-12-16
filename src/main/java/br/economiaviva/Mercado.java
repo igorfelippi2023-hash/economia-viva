@@ -126,9 +126,13 @@ public class Mercado extends PersistentState {
     }
 
     public int estoque(BlockPos p, String item) {
+        return Math.max(5, Math.min(400, bruto(p, item)));
+    }
+
+    public int bruto(BlockPos p, String item) {
         double v = NORMAL + desvio.getOrDefault(chave(p), Map.of()).getOrDefault(item, 0.0)
                 + Vila.Tema.ajuste(nome(p), item);
-        return (int) Math.max(5, Math.min(400, Math.round(v)));
+        return (int) Math.round(v);
     }
 
     /** Muito estoque barateia, pouco estoque encarece. */
@@ -144,7 +148,7 @@ public class Mercado extends PersistentState {
         desvio.computeIfAbsent(chave(p), k -> new HashMap<>())
                 .merge(Registries.ITEM.getId(item).toString(), quantidade, Double::sum);
         desvio.get(chave(p)).computeIfPresent(Registries.ITEM.getId(item).toString(),
-                (k, v) -> Math.max(1 - NORMAL, Math.min(900, v)));
+                (k, v) -> Math.max(-400, Math.min(900, v)));
         markDirty();
     }
 

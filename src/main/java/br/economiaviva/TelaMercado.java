@@ -53,8 +53,7 @@ public class TelaMercado extends Screen {
             ctx.drawItem(stack, x, y);
             ctx.drawTextWithShadow(textRenderer, stack.getName(), x + 22, y + 4, 0xFFFFFFFF);
             ctx.drawTextWithShadow(textRenderer, String.valueOf(l.estoque()), x + 130, y + 4, 0xFFFFFFFF);
-            int cor = l.pct() > 0 ? 0xFFFF6060 : l.pct() < 0 ? 0xFF60FF60 : 0xFFFFFFFF;
-            ctx.drawTextWithShadow(textRenderer, (l.pct() > 0 ? "+" : "") + l.pct() + "%", x + 180, y + 4, cor);
+            ctx.drawTextWithShadow(textRenderer, String.valueOf(l.pct()), x + 180, y + 4, 0xFFFFD860);
             ctx.drawTextWithShadow(textRenderer, l.fluxo(), x + 225, y + 4, 0xFFAAAAAA);
             y += 18;
         }

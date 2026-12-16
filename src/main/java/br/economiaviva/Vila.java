@@ -28,7 +28,7 @@ public final class Vila {
         MINERADORA("Vila Mineradora", "Pepita", Blocks.COBBLESTONE, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_STAIRS,
                 Blocks.STONE_BRICKS, List.of(Items.IRON_INGOT, Items.COAL), List.of(Items.WHEAT, Items.BREAD)),
         LENHADORA("Vila Lenhadora", "Tora", Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_LOG, Blocks.DARK_OAK_STAIRS,
-                Blocks.DARK_OAK_PLANKS, List.of(Items.STICK), List.of(Items.PAPER)),
+                Blocks.DARK_OAK_PLANKS, List.of(Items.STICK, Items.OAK_LOG), List.of(Items.PAPER)),
         PESQUEIRA("Vila Pesqueira", "Concha", Blocks.BIRCH_PLANKS, Blocks.BIRCH_LOG, Blocks.PRISMARINE_STAIRS,
                 Blocks.PRISMARINE, List.of(Items.COD), List.of(Items.STICK)),
         BIBLIOTECA("Vila da Biblioteca", "Selo", Blocks.CALCITE, Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_STAIRS,
