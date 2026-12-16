@@ -31,6 +31,15 @@ public class EconomiaViva implements ModInitializer {
                 new DemarcadorItem(new Item.Settings().maxCount(1)
                         .registryKey(RegistryKey.of(RegistryKeys.ITEM, id("demarcador")))));
 
+        for (Vila.Tema tema : Vila.Tema.values()) {
+            Identifier nome = id("vila_" + tema.name().toLowerCase(java.util.Locale.ROOT));
+            Block bloco = Registry.register(Registries.BLOCK, nome, new VilaBlock(AbstractBlock.Settings.create()
+                    .strength(2.0f).registryKey(RegistryKey.of(RegistryKeys.BLOCK, nome)), tema));
+            Item item = Registry.register(Registries.ITEM, nome, new BlockItem(bloco, new Item.Settings()
+                    .registryKey(RegistryKey.of(RegistryKeys.ITEM, nome)).useBlockPrefixedTranslationKey()));
+            ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(g -> g.add(item));
+        }
+
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(g -> {
             g.add(mercadoItem);
             g.add(demarcador);

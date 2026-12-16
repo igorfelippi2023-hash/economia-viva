@@ -64,7 +64,7 @@ public final class Rede {
         Mercado m = Mercado.get((ServerWorld) p.getWorld());
         Set<String> itens = new TreeSet<>(m.itens(pos));
         for (var item : List.of(Items.PAPER, Items.WHEAT, Items.CARROT, Items.POTATO,
-                Items.COAL, Items.IRON_INGOT, Items.STICK)) {
+                Items.COAL, Items.IRON_INGOT, Items.STICK, Items.BEETROOT, Items.BREAD)) {
             itens.add(Registries.ITEM.getId(item).toString());
         }
         ServerWorld world = (ServerWorld) p.getWorld();

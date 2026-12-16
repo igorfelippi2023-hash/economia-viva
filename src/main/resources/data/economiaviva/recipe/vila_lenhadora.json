@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["EEE", "EXE", "EEE"], "key": {"E": "minecraft:emerald", "X": "minecraft:spruce_log"}, "result": {"id": "economiaviva:vila_lenhadora"}}

@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.10-SNAPSHOT' }
-version = '0.3.0'
+version = '0.4.0'
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.6'
     mappings 'net.fabricmc:yarn:1.21.6+build.1:v2'
