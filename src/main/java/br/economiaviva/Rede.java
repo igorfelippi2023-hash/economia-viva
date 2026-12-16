@@ -56,6 +56,28 @@ public final class Rede {
         public Id<Nome> getId() { return ID; }
     }
 
+    public record Opcao(String item, String texto, String botaoA, String acaoA, String botaoB, String acaoB) {
+        static final PacketCodec<RegistryByteBuf, Opcao> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, Opcao::item, PacketCodecs.STRING, Opcao::texto,
+                PacketCodecs.STRING, Opcao::botaoA, PacketCodecs.STRING, Opcao::acaoA,
+                PacketCodecs.STRING, Opcao::botaoB, PacketCodecs.STRING, Opcao::acaoB, Opcao::new);
+    }
+
+    public record Tela(String titulo, String sub, List<Opcao> linhas) implements CustomPayload {
+        public static final Id<Tela> ID = new Id<>(EconomiaViva.id("tela"));
+        static final PacketCodec<RegistryByteBuf, Tela> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, Tela::titulo, PacketCodecs.STRING, Tela::sub,
+                Opcao.CODEC.collect(PacketCodecs.toList()), Tela::linhas, Tela::new);
+        public Id<Tela> getId() { return ID; }
+    }
+
+    public record Acao(String acao) implements CustomPayload {
+        public static final Id<Acao> ID = new Id<>(EconomiaViva.id("acao"));
+        static final PacketCodec<RegistryByteBuf, Acao> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING, Acao::acao, Acao::new);
+        public Id<Acao> getId() { return ID; }
+    }
+
     static boolean podeDemarcar(ServerPlayerEntity p) {
         return p.hasPermissionLevel(2) || ((ServerWorld) p.getWorld()).getServer().isSingleplayer();
     }
@@ -90,6 +112,9 @@ public final class Rede {
         PayloadTypeRegistry.playS2C().register(AbrirNome.ID, AbrirNome.CODEC);
         PayloadTypeRegistry.playC2S().register(Pedir.ID, Pedir.CODEC);
         PayloadTypeRegistry.playC2S().register(Nome.ID, Nome.CODEC);
+        PayloadTypeRegistry.playS2C().register(Tela.ID, Tela.CODEC);
+        PayloadTypeRegistry.playC2S().register(Acao.ID, Acao.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Acao.ID, (payload, ctx) -> Loja.acao(ctx.player(), payload.acao()));
         ServerPlayNetworking.registerGlobalReceiver(Pedir.ID,
                 (payload, ctx) -> enviarStatus(ctx.player(), ctx.player().getBlockPos()));
         ServerPlayNetworking.registerGlobalReceiver(Nome.ID, (payload, ctx) -> {

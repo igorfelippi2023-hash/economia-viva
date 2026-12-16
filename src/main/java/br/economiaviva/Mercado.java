@@ -38,7 +38,9 @@ public class Mercado extends PersistentState {
             Codec.STRING.listOf().optionalFieldOf("kits", List.of()).forGetter(m -> m.kits),
             Codec.LONG.optionalFieldOf("periodo", -1L).forGetter(m -> m.periodo),
             Codec.unboundedMap(Codec.STRING, Codec.LONG)
-                    .optionalFieldOf("vistos", Map.of()).forGetter(m -> m.vistos)
+                    .optionalFieldOf("vistos", Map.of()).forGetter(m -> m.vistos),
+            Codec.unboundedMap(Codec.STRING, Codec.INT)
+                    .optionalFieldOf("carteiras", Map.of()).forGetter(m -> m.carteiras)
     ).apply(i, Mercado::new));
 
     private static final PersistentStateType<Mercado> TIPO =
@@ -52,9 +54,26 @@ public class Mercado extends PersistentState {
     private long periodo = -1;
     private final Map<String, Long> vistos = new HashMap<>();
 
+    private final Map<String, Integer> carteiras = new HashMap<>();
+
     public Mercado() {}
 
-    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis) {
+    public int saldo(String dono, int inicial) {
+        return carteiras.getOrDefault(dono, inicial);
+    }
+
+    public void pagar(String dono, int inicial, int valor) {
+        carteiras.put(dono, saldo(dono, inicial) + valor);
+        markDirty();
+    }
+
+    /** Identifica a vila (moeda própria) em que a posição está. */
+    public String vila(BlockPos p) {
+        return chave(p);
+    }
+
+    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis, Map<String, Integer> cart) {
+        carteiras.putAll(cart);
         periodo = per;
         vistos.putAll(vis);
         areas.addAll(a);
@@ -107,7 +126,9 @@ public class Mercado extends PersistentState {
     }
 
     public int estoque(BlockPos p, String item) {
-        return (int) Math.round(NORMAL + desvio.getOrDefault(chave(p), Map.of()).getOrDefault(item, 0.0));
+        double v = NORMAL + desvio.getOrDefault(chave(p), Map.of()).getOrDefault(item, 0.0)
+                + Vila.Tema.ajuste(nome(p), item);
+        return (int) Math.max(5, Math.min(400, Math.round(v)));
     }
 
     /** Muito estoque barateia, pouco estoque encarece. */
@@ -156,9 +177,9 @@ public class Mercado extends PersistentState {
         return travas.getOrDefault(chave, 0L) > agora;
     }
 
-    public boolean primeiroKit(UUID id) {
-        if (kits.contains(id.toString())) return false;
-        kits.add(id.toString());
+    public boolean primeiroKit(String id) {
+        if (kits.contains(id)) return false;
+        kits.add(id);
         markDirty();
         return true;
     }

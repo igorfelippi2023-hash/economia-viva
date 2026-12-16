@@ -18,17 +18,17 @@ public final class Producao {
 
     static Map<Item, Double> fluxo(VillagerEntity v) {
         Map<Item, Double> f = new HashMap<>();
-        for (Item comida : List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.BREAD)) f.put(comida, -0.5);
-        for (Item coisa : List.of(Items.PAPER, Items.COAL, Items.IRON_INGOT, Items.STICK)) f.put(coisa, -0.25);
+        for (Item comida : List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.BREAD)) f.put(comida, -0.1);
+        for (Item coisa : List.of(Items.PAPER, Items.COAL, Items.IRON_INGOT, Items.STICK)) f.put(coisa, -0.05);
         switch (profissao(v)) {
             case "farmer" -> {
-                for (Item i : List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.BREAD)) f.merge(i, 3.0, Double::sum);
+                for (Item i : List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.BREAD)) f.merge(i, 1.5, Double::sum);
             }
-            case "librarian", "cartographer" -> f.merge(Items.PAPER, 2.0, Double::sum);
-            case "fletcher" -> f.merge(Items.STICK, 3.0, Double::sum);
+            case "librarian", "cartographer" -> f.merge(Items.PAPER, 1.0, Double::sum);
+            case "fletcher" -> f.merge(Items.STICK, 1.0, Double::sum);
             case "toolsmith", "weaponsmith", "armorer" -> {
-                f.merge(Items.IRON_INGOT, 1.0, Double::sum);
-                f.merge(Items.COAL, 1.0, Double::sum);
+                f.merge(Items.IRON_INGOT, 0.3, Double::sum);
+                f.merge(Items.COAL, 0.3, Double::sum);
             }
             default -> {}
         }
@@ -43,10 +43,9 @@ public final class Producao {
         Mercado m = Mercado.get(world);
         boolean reset = m.novoPeriodo(world.getTimeOfDay() / 48000);
         if (world.getTime() % 1200 == 0) {
+            Loja.entreVillagers(m, villagers(world));
             for (VillagerEntity v : villagers(world)) {
                 fluxo(v).forEach((item, q) -> m.mudarEstoque(v.getBlockPos(), item, q));
-                Vila.Tema.bonus(m.nome(v.getBlockPos()))
-                        .forEach(item -> m.mudarEstoque(v.getBlockPos(), item, 0.5));
             }
         }
         if (reset) evento(world, m);

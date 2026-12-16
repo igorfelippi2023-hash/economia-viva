@@ -1,3 +1,2 @@
-{"schemaVersion":1,"id":"economiaviva","version":"0.4.0","name":"Economia Viva","environment":"*",
-"entrypoints":{"main":["br.economiaviva.EconomiaViva"],"client":["br.economiaviva.Cliente"]},"mixins":["economiaviva.mixins.json"],
-"depends":{"fabricloader":">=0.16.0","minecraft":"~1.21.6","java":">=21","fabric-api":"*"}}
+{"schemaVersion":1,"id":"economiaviva","version":"0.5.0","name":"Economia Viva","environment":"*",
+"entrypoints":{"main":["br.economiaviva.EconomiaViva"],"client":["br.economiaviva.Cliente"]},"depends":{"fabricloader":">=0.16.0","minecraft":"~1.21.6","java":">=21","fabric-api":"*"}}

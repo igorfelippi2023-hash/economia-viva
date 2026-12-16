@@ -15,6 +15,12 @@ import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.item.Items;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 
 public class EconomiaViva implements ModInitializer {
     @Override
@@ -30,6 +36,23 @@ public class EconomiaViva implements ModInitializer {
         Item demarcador = Registry.register(Registries.ITEM, id("demarcador"),
                 new DemarcadorItem(new Item.Settings().maxCount(1)
                         .registryKey(RegistryKey.of(RegistryKeys.ITEM, id("demarcador")))));
+
+        Item celular = Registry.register(Registries.ITEM, id("celular"), new CelularItem(new Item.Settings().maxCount(1)
+                .registryKey(RegistryKey.of(RegistryKeys.ITEM, id("celular")))));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(g -> g.add(celular));
+
+        // Clicar num aldeão abre a nossa tela no lugar da troca comum
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (hand != Hand.MAIN_HAND || player.isSneaking() || player.getStackInHand(hand).isOf(Items.NAME_TAG)
+                    || !(entity instanceof VillagerEntity v) || v.isBaby()) return ActionResult.PASS;
+            boolean banco = Loja.banqueiro(v);
+            if (!banco && Loja.bens(Producao.profissao(v)).isEmpty()) return ActionResult.PASS;
+            if (player instanceof ServerPlayerEntity p) {
+                if (banco) Loja.abrirBanco(p, v);
+                else Loja.abrirVillager(p, v, false);
+            }
+            return ActionResult.SUCCESS;
+        });
 
         for (Vila.Tema tema : Vila.Tema.values()) {
             Identifier nome = id("vila_" + tema.name().toLowerCase(java.util.Locale.ROOT));
@@ -49,7 +72,10 @@ public class EconomiaViva implements ModInitializer {
 
         // Cada jogador ganha o demarcador na primeira entrada
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            if (Mercado.get(server.getOverworld()).primeiroKit(handler.player.getUuid())) {
+            if (Mercado.get(server.getOverworld()).primeiroKit("cel" + handler.player.getUuidAsString())) {
+                handler.player.giveItemStack(new ItemStack(celular));
+            }
+            if (Mercado.get(server.getOverworld()).primeiroKit(handler.player.getUuidAsString())) {
                 handler.player.giveItemStack(new ItemStack(demarcador));
             }
         });
