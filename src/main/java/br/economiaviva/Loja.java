@@ -154,6 +154,10 @@ public final class Loja {
             return;
         }
         if (a.length < 2) return;
+        if (a[0].equals("loja") && a.length == 3) {
+            Cidade.acaoLoja(p, a[1], a[2]);
+            return;
+        }
         ServerWorld world = (ServerWorld) p.getWorld();
         if (!(world.getEntity(UUID.fromString(a[1])) instanceof VillagerEntity v) || !v.isAlive()) return;
         if (a[0].equals("ver")) {

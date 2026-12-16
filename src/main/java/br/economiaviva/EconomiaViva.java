@@ -26,6 +26,7 @@ public class EconomiaViva implements ModInitializer {
     @Override
     public void onInitialize() {
         Rede.registrar();
+        Cidade.registrar();
         Block mercado = Registry.register(Registries.BLOCK, id("mercado"),
                 new MercadoBlock(AbstractBlock.Settings.create().strength(2.0f)
                         .registryKey(RegistryKey.of(RegistryKeys.BLOCK, id("mercado")))));

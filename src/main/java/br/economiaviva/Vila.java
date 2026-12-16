@@ -107,10 +107,10 @@ public final class Vila {
 
         // Lotes espalhados sem grade, afastados uns dos outros e da praça
         List<BlockPos> lotes = new ArrayList<>();
-        for (int t = 0; t < 4000 && lotes.size() < 15; t++) {
+        for (int t = 0; t < 6000 && lotes.size() < 18; t++) {
             double ang = r.nextDouble() * Math.PI * 2, dist = 14 + r.nextDouble() * 24;
             BlockPos c = centro.add((int) (Math.cos(ang) * dist), 0, (int) (Math.sin(ang) * dist));
-            int minimo = t < 2500 ? 13 : 11;
+            int minimo = t < 2500 ? 12 : 10;
             if (lotes.stream().allMatch(o -> Math.max(Math.abs(o.getX() - c.getX()), Math.abs(o.getZ() - c.getZ())) >= minimo)) {
                 lotes.add(c);
             }
@@ -128,6 +128,13 @@ public final class Vila {
             int y = chao(world, c.getX(), c.getZ());
             if (tema == Tema.PESQUEIRA && !feira) y += 2; // palafitas
             Direction direita = frente.rotateYCounterclockwise();
+            if (i >= 15) {
+                // espaço vago: o primeiro é a loja do jogador, os outros são terrenos
+                BlockPos vago = c.withY(chao(world, c.getX(), c.getZ()) + 1);
+                set(world, vago, (i == 15 ? Cidade.balcao : Cidade.terreno).getDefaultState());
+                caminho(world, vago, centro, r);
+                continue;
+            }
             Lote l = new Lote(world, c.withY(y).offset(direita, -w / 2).offset(frente, -d / 2), direita, frente, ajustar);
             l.preparar(w, d, tema == Tema.PESQUEIRA ? Blocks.SPRUCE_FENCE : Blocks.COBBLESTONE);
             BlockPos porta = l.p(w / 2, 0, d);
@@ -294,6 +301,35 @@ public final class Vila {
         l.b(1, 1, d - 2, Blocks.FLOWER_POT);
         l.b(w / 2, h, d / 2, Blocks.LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
         l.b(w / 2, h + 1, d / 2, t.cume);
+    }
+
+    /** Imobiliária: ergue uma casa vazia no terreno e a deixa à venda. */
+    static void casaAVenda(ServerWorld world, BlockPos terreno, Direction frente, Tema tema, String vendedor) {
+        List<BlockPos> ajustar = new ArrayList<>();
+        Direction direita = frente.rotateYCounterclockwise();
+        Lote l = new Lote(world, terreno.down().offset(direita, -2).offset(frente, -2), direita, frente, ajustar);
+        set(world, terreno, Blocks.AIR.getDefaultState());
+        l.preparar(5, 5, Blocks.COBBLESTONE);
+        casa(l, 5, 5, tema, Blocks.CRAFTING_TABLE, new Random(terreno.asLong()));
+        escada(l, 2, 5, tema);
+        l.placa(3, 5, "À VENDA", "para novos", "moradores");
+        ajustar.forEach(p -> set(world, p, Block.postProcessState(world.getBlockState(p), world, p)));
+        Mercado m = Mercado.get(world);
+        m.casas.put(Cidade.texto(l.p(2, 1, 2)), vendedor + ";" + Cidade.texto(l.p(3, 1, 1)) + ";" + Cidade.texto(l.p(3, 1, 5)));
+        m.markDirty();
+    }
+
+    /** Um morador novo ocupa a casa, com nome e emprego. */
+    static String mudanca(ServerWorld world, BlockPos casa, BlockPos bancada, BlockPos placa) {
+        Random r = new Random();
+        Morador novo = MORADORES.get(r.nextInt(MORADORES.size()));
+        String nome = NOMES[r.nextInt(NOMES.length)];
+        set(world, bancada, novo.bancada().getDefaultState());
+        morador(world, casa, nome, novo.profissao());
+        if (world.getBlockEntity(placa) instanceof SignBlockEntity s) {
+            s.setText(new SignText().withMessage(0, Text.literal("Casa de")).withMessage(1, Text.literal(nome)), true);
+        }
+        return nome;
     }
 
     /** Degraus da porta até o chão. */

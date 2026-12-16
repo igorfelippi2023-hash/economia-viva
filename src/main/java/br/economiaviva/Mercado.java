@@ -40,7 +40,11 @@ public class Mercado extends PersistentState {
             Codec.unboundedMap(Codec.STRING, Codec.LONG)
                     .optionalFieldOf("vistos", Map.of()).forGetter(m -> m.vistos),
             Codec.unboundedMap(Codec.STRING, Codec.INT)
-                    .optionalFieldOf("carteiras", Map.of()).forGetter(m -> m.carteiras)
+                    .optionalFieldOf("carteiras", Map.of()).forGetter(m -> m.carteiras),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING)
+                    .optionalFieldOf("casas", Map.of()).forGetter(m -> m.casas),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING)
+                    .optionalFieldOf("lojas", Map.of()).forGetter(m -> m.lojas)
     ).apply(i, Mercado::new));
 
     private static final PersistentStateType<Mercado> TIPO =
@@ -56,7 +60,20 @@ public class Mercado extends PersistentState {
 
     private final Map<String, Integer> carteiras = new HashMap<>();
 
+    /** casas à venda e lojas de jogadores, indexadas pela posição. */
+    final Map<String, String> casas = new HashMap<>();
+    final Map<String, String> lojas = new HashMap<>();
+
     public Mercado() {}
+
+    /** Vilas já criadas: nome e centro. */
+    public Map<String, BlockPos> vilas() {
+        Map<String, BlockPos> v = new LinkedHashMap<>();
+        for (Area a : areas) {
+            if (a.nome.startsWith("Vila")) v.put(a.nome, new BlockPos((a.minX + a.maxX) / 2, 64, (a.minZ + a.maxZ) / 2));
+        }
+        return v;
+    }
 
     public int saldo(String dono, int inicial) {
         return carteiras.getOrDefault(dono, inicial);
@@ -72,7 +89,9 @@ public class Mercado extends PersistentState {
         return chave(p);
     }
 
-    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis, Map<String, Integer> cart) {
+    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis, Map<String, Integer> cart, Map<String, String> cas, Map<String, String> loj) {
+        casas.putAll(cas);
+        lojas.putAll(loj);
         carteiras.putAll(cart);
         periodo = per;
         vistos.putAll(vis);
