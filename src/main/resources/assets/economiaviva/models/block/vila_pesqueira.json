@@ -1,1 +1,1 @@
-{"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/prismarine_bricks"}}
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"side": "economiaviva:block/vila_pesqueira_lado", "top": "economiaviva:block/vila_pesqueira_topo", "bottom": "economiaviva:block/vila_pesqueira_topo"}}

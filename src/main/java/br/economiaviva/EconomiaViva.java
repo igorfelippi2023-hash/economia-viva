@@ -69,6 +69,7 @@ public class EconomiaViva implements ModInitializer {
         });
 
         ServerTickEvents.END_WORLD_TICK.register(Producao::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Geracao::tick);
 
         // Cada jogador ganha o demarcador na primeira entrada
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

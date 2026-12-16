@@ -27,7 +27,7 @@ public class VilaBlock extends Block {
             return ActionResult.FAIL;
         }
         sw.removeBlock(pos, false);
-        Vila.construir(sw, pos, tema);
+        Vila.construir(sw, pos.offset(player.getHorizontalFacing(), 48), tema);
         player.sendMessage(Text.literal(tema.nome + " criada!"), false);
         return ActionResult.SUCCESS;
     }

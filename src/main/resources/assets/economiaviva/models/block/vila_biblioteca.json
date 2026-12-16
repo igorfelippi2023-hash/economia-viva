@@ -1,1 +1,1 @@
-{"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/bookshelf"}}
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"side": "economiaviva:block/vila_biblioteca_lado", "top": "economiaviva:block/vila_biblioteca_topo", "bottom": "economiaviva:block/vila_biblioteca_topo"}}
