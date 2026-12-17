@@ -132,9 +132,22 @@ public final class Loja {
         BlockPos pos = v.getBlockPos();
         int taxa = cambio(m, pos);
         String moeda = moeda(m.nome(pos)), id = v.getUuidAsString();
-        enviar(p, "Banco - " + m.nome(pos), "Saldo: " + m.saldo(conta(p, m.vila(pos)), 0) + " " + moeda, List.of(
+        List<Rede.Opcao> linhas = new ArrayList<>(List.of(
                 new Rede.Opcao("minecraft:emerald", "1 = " + taxa + " " + moeda, "Depositar", "depositar|" + id, "", ""),
                 new Rede.Opcao("minecraft:emerald", "custa " + (taxa + 1), "Sacar", "sacar|" + id, "", "")));
+        m.vilas().forEach((nomeVila, centro) -> {
+            String outra = m.vila(centro);
+            int saldo = m.saldo(conta(p, outra), 0);
+            if (outra.equals(m.vila(pos)) || saldo <= 0) return;
+            linhas.add(new Rede.Opcao("", saldo + " " + moeda(nomeVila) + " = " + converter(m, saldo, centro, pos)
+                    + " " + moeda, "Trocar", "cambio|" + id + "|" + outra, "", ""));
+        });
+        enviar(p, "Banco - " + m.nome(pos), "Saldo: " + m.saldo(conta(p, m.vila(pos)), 0) + " " + moeda, linhas);
+    }
+
+    /** Converte pelo valor em esmeraldas, com 5% de taxa. */
+    private static int converter(Mercado m, int saldo, BlockPos de, BlockPos para) {
+        return (int) (saldo * (double) cambio(m, para) / cambio(m, de) * 0.95);
     }
 
     static void abrirLista(ServerPlayerEntity p) {
@@ -193,6 +206,18 @@ public final class Loja {
             return;
         }
         if (a.length < 3) return;
+        if (a[0].equals("cambio")) {
+            if (!banqueiro(v)) return;
+            m.vilas().values().stream().filter(c -> m.vila(c).equals(a[2])).findFirst().ifPresent(c -> {
+                int saldo = m.saldo(conta(p, a[2]), 0);
+                int recebe = converter(m, saldo, c, pos);
+                if (a[2].equals(vila) || recebe < 1) return;
+                m.pagar(conta(p, a[2]), 0, -saldo);
+                m.pagar(conta, 0, recebe);
+            });
+            abrirBanco(p, v);
+            return;
+        }
         Bem bem = bens(Producao.profissao(v)).stream()
                 .filter(b -> Registries.ITEM.getId(b.item()).toString().equals(a[2])).findFirst().orElse(null);
         if (bem == null) return;
@@ -227,18 +252,49 @@ public final class Loja {
         p.sendMessage(Text.literal(s), false);
     }
 
-    /** A cada minuto os aldeões negociam entre si: quem tem mais paga quem tem menos. */
-    static void entreVillagers(Mercado m, List<VillagerEntity> todos) {
-        Map<String, List<VillagerEntity>> vilas = new HashMap<>();
-        for (VillagerEntity v : todos) vilas.computeIfAbsent(m.vila(v.getBlockPos()), k -> new ArrayList<>()).add(v);
-        for (List<VillagerEntity> lista : vilas.values()) {
-            lista.sort(Comparator.comparingInt(v -> m.saldo("v|" + v.getUuidAsString(), 500)));
-            for (int i = 0, j = lista.size() - 1; i < j; i++, j--) {
-                String rico = "v|" + lista.get(j).getUuidAsString();
-                if (m.saldo(rico, 500) < 1) continue;
-                m.pagar(rico, 500, -1);
-                m.pagar("v|" + lista.get(i).getUuidAsString(), 500, 1);
+    /** Aldeões próximos compram uns dos outros, pagando com o próprio dinheiro. */
+    static void entreVillagers(ServerWorld w) {
+        Mercado m = Mercado.get(w);
+        List<VillagerEntity> todos = Producao.villagers(w);
+        Collections.shuffle(todos);
+        Set<VillagerEntity> ocupados = new HashSet<>();
+        for (VillagerEntity comprador : todos) {
+            if (ocupados.contains(comprador) || comprador.isSleeping()) continue;
+            VillagerEntity vendedor = todos.stream()
+                    .filter(o -> o != comprador && !ocupados.contains(o) && o.squaredDistanceTo(comprador) < 100
+                            && !bens(Producao.profissao(o)).isEmpty())
+                    .findFirst().orElse(null);
+            if (vendedor == null) continue;
+            List<Bem> lista = bens(Producao.profissao(vendedor));
+            Bem bem = lista.get(w.getRandom().nextInt(lista.size()));
+            BlockPos pos = vendedor.getBlockPos();
+            String id = Registries.ITEM.getId(bem.item()).toString();
+            int preco = unitario(bem.preco(), m.bruto(pos, id));
+            String de = "v|" + comprador.getUuidAsString();
+            ocupados.add(comprador);
+            ocupados.add(vendedor);
+            if (m.saldo(de, 500) < preco || m.bruto(pos, id) < 1) {
+                Falas.dizer(comprador, Text.literal("Hoje não dá para comprar..."), Falas.Som.NAO);
+                continue;
             }
+            m.pagar(de, 500, -preco);
+            m.pagar("v|" + vendedor.getUuidAsString(), 500, preco);
+            m.mudarEstoque(pos, bem.item(), -1);
+            Falas.dizer(comprador, Text.literal("Me vê um: ").append(bem.item().getName()), Falas.Som.CONVERSA);
+            Falas.dizer(vendedor, Text.literal("São " + preco + " moedas!"), Falas.Som.TROCA);
         }
+    }
+
+    /** O aldeão comenta o produto que mais está faltando. */
+    static void cumprimentar(VillagerEntity v) {
+        Mercado m = Mercado.get((ServerWorld) v.getWorld());
+        BlockPos pos = v.getBlockPos();
+        bens(Producao.profissao(v)).stream()
+                .min(Comparator.comparingInt(b -> m.estoque(pos, Registries.ITEM.getId(b.item()).toString())))
+                .ifPresent(b -> {
+                    boolean falta = m.estoque(pos, Registries.ITEM.getId(b.item()).toString()) < 80;
+                    Falas.dizer(v, Text.literal(falta ? "Está faltando: " : "Olha só: ").append(b.item().getName()),
+                            Falas.Som.CONVERSA);
+                });
     }
 }

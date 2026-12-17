@@ -200,6 +200,10 @@ public class Mercado extends PersistentState {
         return travas.getOrDefault(chave, 0L) > agora;
     }
 
+    public boolean temKit(String id) {
+        return kits.contains(id);
+    }
+
     public boolean primeiroKit(String id) {
         if (kits.contains(id)) return false;
         kits.add(id);

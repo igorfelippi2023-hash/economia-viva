@@ -192,7 +192,11 @@ public final class Cidade {
         atendidos.add(chave + "|" + v.getUuidAsString());
         String carteira = "v|" + v.getUuidAsString();
         int n = Math.min(Math.min(qtd, 4), m.saldo(carteira, 500) / preco);
-        if (n < 1) return;
+        if (n < 1) {
+            Falas.dizer(v, Text.literal("Estou sem dinheiro..."), Falas.Som.NAO);
+            return;
+        }
+        Falas.dizer(v, Text.literal("Ótimo preço, vou levar!"), Falas.Som.SIM);
         m.pagar(carteira, 500, -n * preco);
         m.pagar("p|" + l[0] + "|" + m.vila(pos), 0, n * preco);
         m.mudarEstoque(pos, Registries.ITEM.get(Identifier.of(l[1])), n);
@@ -216,7 +220,10 @@ public final class Cidade {
 
     private static int localizar(ServerCommandSource fonte, String tema) {
         BlockPos aqui = BlockPos.ofFloored(fonte.getPosition());
-        var achada = Mercado.get(fonte.getServer().getOverworld()).vilas().entrySet().stream()
+        ServerWorld mundo = fonte.getServer().getOverworld();
+        Map<String, BlockPos> todas = new LinkedHashMap<>(Mercado.get(mundo).vilas());
+        todas.putAll(Geracao.iniciaisPendentes(mundo));
+        var achada = todas.entrySet().stream()
                 .filter(e -> e.getKey().toLowerCase(Locale.ROOT).contains(tema.toLowerCase(Locale.ROOT)))
                 .min(Comparator.comparingDouble(e -> e.getValue().getSquaredDistance(aqui.withY(64))));
         if (achada.isEmpty()) {

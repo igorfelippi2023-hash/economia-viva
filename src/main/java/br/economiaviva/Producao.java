@@ -43,11 +43,12 @@ public final class Producao {
         Mercado m = Mercado.get(world);
         boolean reset = m.novoPeriodo(world.getTimeOfDay() / 48000);
         if (world.getTime() % 1200 == 0) {
-            Loja.entreVillagers(m, villagers(world));
             for (VillagerEntity v : villagers(world)) {
                 fluxo(v).forEach((item, q) -> m.mudarEstoque(v.getBlockPos(), item, q));
             }
         }
+        if (world.getTime() % 300 == 0) Loja.entreVillagers(world);
+        Falas.tick(world);
         if (reset) evento(world, m);
     }
 

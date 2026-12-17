@@ -50,7 +50,10 @@ public class EconomiaViva implements ModInitializer {
             if (!banco && Loja.bens(Producao.profissao(v)).isEmpty()) return ActionResult.PASS;
             if (player instanceof ServerPlayerEntity p) {
                 if (banco) Loja.abrirBanco(p, v);
-                else Loja.abrirVillager(p, v, false);
+                else {
+                    Loja.abrirVillager(p, v, false);
+                    Loja.cumprimentar(v);
+                }
             }
             return ActionResult.SUCCESS;
         });
