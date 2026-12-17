@@ -1,19 +1,3 @@
-{
-  "schemaVersion": 1,
-  "id": "eldoria",
-  "version": "${version}",
-  "name": "Eldoria RPG",
-  "description": "Uma expansão de RPG de fantasia para Minecraft 1.21.1, com classes, progressão, armas e uma região de aventura criada por comando.",
-  "authors": ["Eldoria RPG Team"],
-  "license": "MIT",
-  "environment": "*",
-  "entrypoints": {
-    "main": ["com.eldoria.rpg.EldoriaRpg"]
-  },
-  "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
-}
+{"schemaVersion":1,"id":"rpg","version":"0.2.0","name":"RPG Medieval","environment":"*",
+"entrypoints":{"main":["com.rpg.RpgMod"],"client":["com.rpg.RpgClient"]},
+"depends":{"minecraft":"1.21.1","fabricloader":">=0.16.0","fabric-api":"*","java":">=21"}}
