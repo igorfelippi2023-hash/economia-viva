@@ -178,6 +178,10 @@ public final class Loja {
             return;
         }
         if (v.squaredDistanceTo(p) > 64) return;
+        if (a[0].equals("med") || a[0].equals("contrato")) {
+            Oficios.acao(p, v, a[0]);
+            return;
+        }
         if (a[0].equals("qtd") && a.length == 3) {
             List<Integer> passos = List.of(1, 5, 10, 16, 32, 64);
             int i = passos.indexOf(quantidades.getOrDefault(p.getUuid(), 1)) + (a[2].equals("+") ? 1 : -1);

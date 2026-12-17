@@ -122,7 +122,7 @@ public final class Rede {
             linhas.add(new Linha(item, m.estoque(pos, item), Loja.unitario(Loja.precoBase(item), m.bruto(pos, item)),
                     String.format("%+.1f", fluxos.getOrDefault(item, 0.0))));
         }
-        ServerPlayNetworking.send(p, new Status(m.nome(pos), "Villagers: " + total + "  Com bancada: " + trabalhando, linhas));
+        ServerPlayNetworking.send(p, new Status(m.nome(pos), "Nível " + Oficios.nivel(m, m.vila(pos)) + "  Villagers: " + total + "  Com bancada: " + trabalhando, linhas));
     }
 
     static void registrar() {

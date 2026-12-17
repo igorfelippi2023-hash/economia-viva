@@ -47,9 +47,11 @@ public class EconomiaViva implements ModInitializer {
             if (hand != Hand.MAIN_HAND || player.isSneaking() || player.getStackInHand(hand).isOf(Items.NAME_TAG)
                     || !(entity instanceof VillagerEntity v) || v.isBaby()) return ActionResult.PASS;
             boolean banco = Loja.banqueiro(v);
-            if (!banco && Loja.bens(Producao.profissao(v)).isEmpty()) return ActionResult.PASS;
+            boolean oficio = !Oficios.cargo(v).isEmpty();
+            if (!banco && !oficio && Loja.bens(Producao.profissao(v)).isEmpty()) return ActionResult.PASS;
             if (player instanceof ServerPlayerEntity p) {
                 if (banco) Loja.abrirBanco(p, v);
+                else if (oficio) Oficios.abrir(p, v);
                 else {
                     Loja.abrirVillager(p, v, false);
                     Loja.cumprimentar(v);
@@ -74,6 +76,7 @@ public class EconomiaViva implements ModInitializer {
 
         ServerTickEvents.END_WORLD_TICK.register(Producao::tick);
         ServerTickEvents.END_WORLD_TICK.register(Geracao::tick);
+        ServerTickEvents.END_WORLD_TICK.register(Oficios::tick);
 
         // Cada jogador ganha o demarcador na primeira entrada
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

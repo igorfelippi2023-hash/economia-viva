@@ -132,6 +132,7 @@ public final class Vila {
                 // espaço vago: o primeiro é a loja do jogador, os outros são terrenos
                 BlockPos vago = c.withY(chao(world, c.getX(), c.getZ()) + 1);
                 set(world, vago, (i == 15 ? Cidade.balcao : Cidade.terreno).getDefaultState());
+                if (i == 15) barraca(world, vago, ajustar);
                 caminho(world, vago, centro, r);
                 continue;
             }
@@ -301,6 +302,27 @@ public final class Vila {
         l.b(1, 1, d - 2, Blocks.FLOWER_POT);
         l.b(w / 2, h, d / 2, Blocks.LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
         l.b(w / 2, h + 1, d / 2, t.cume);
+        BlockState veneziana = Blocks.SPRUCE_TRAPDOOR.getDefaultState()
+                .with(TrapdoorBlock.FACING, l.frente).with(TrapdoorBlock.OPEN, true);
+        for (int x : new int[]{0, w - 1}) {
+            l.b(x, 2, d, veneziana);
+            l.b(x, 1, -1, Blocks.OAK_FENCE);
+            l.b(x, 2, -1, Blocks.LANTERN);
+        }
+        Block[] flores = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.ALLIUM, Blocks.OXEYE_DAISY};
+        for (int z = 1; z < d - 1; z++) {
+            for (int x : new int[]{-1, w}) {
+                l.b(x, 0, z, Blocks.GRASS_BLOCK);
+                if (r.nextInt(3) > 0) l.b(x, 1, z, flores[r.nextInt(flores.length)]);
+            }
+        }
+        Block movel = bancada == Blocks.LECTERN || bancada == Blocks.CARTOGRAPHY_TABLE ? Blocks.BOOKSHELF
+                : bancada == Blocks.BLAST_FURNACE || bancada == Blocks.GRINDSTONE || bancada == Blocks.SMITHING_TABLE
+                ? Blocks.ANVIL : bancada == Blocks.COMPOSTER || bancada == Blocks.SMOKER ? Blocks.HAY_BLOCK : Blocks.BARREL;
+        l.b(1, 1, d - 2, movel);
+        l.b(w - 2, 1, d - 2, Blocks.OAK_FENCE);
+        l.b(w - 2, 2, d - 2, Blocks.OAK_PRESSURE_PLATE);
+        l.b(w / 2, 1, d / 2 + 1, Blocks.RED_CARPET);
     }
 
     /** Imobiliária: ergue uma casa vazia no terreno e a deixa à venda. */
@@ -330,6 +352,120 @@ public final class Vila {
             s.setText(new SignText().withMessage(0, Text.literal("Casa de")).withMessage(1, Text.literal(nome)), true);
         }
         return nome;
+    }
+
+    /** Barraca listrada em volta do balcão do jogador. */
+    private static void barraca(ServerWorld w, BlockPos p, List<BlockPos> ajustar) {
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -1; z <= 1; z++) {
+                set(w, p.add(x, -1, z), Blocks.SPRUCE_PLANKS.getDefaultState());
+                for (int y = 0; y <= 4; y++) if (x != 0 || y != 0 || z != 0) set(w, p.add(x, y, z), Blocks.AIR.getDefaultState());
+                set(w, p.add(x, 3, z), (x % 2 == 0 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL).getDefaultState());
+            }
+        }
+        for (int x : new int[]{-2, 2}) {
+            for (int z : new int[]{-1, 1}) {
+                for (int y = 0; y <= 2; y++) {
+                    set(w, p.add(x, y, z), Blocks.OAK_FENCE.getDefaultState());
+                    ajustar.add(p.add(x, y, z));
+                }
+            }
+            set(w, p.add(x / 2, 0, 0), Blocks.BARREL.getDefaultState());
+            set(w, p.add(x / 2, 2, 0), Blocks.LANTERN.getDefaultState().with(LanternBlock.HANGING, true));
+        }
+        set(w, p.add(0, 0, 1), Blocks.OAK_SIGN.getDefaultState());
+        escrever(w, p.add(0, 0, 1), "Loja", "(sem dono)", "");
+    }
+
+    static void escrever(ServerWorld w, BlockPos p, String a, String b, String c) {
+        if (w.getBlockEntity(p) instanceof SignBlockEntity s) {
+            s.setText(new SignText().withMessage(0, Text.literal(a)).withMessage(1, Text.literal(b))
+                    .withMessage(2, Text.literal(c)), true);
+        }
+    }
+
+    /** Quadro de avisos com os preços do dia. */
+    static void quadro(ServerWorld w, BlockPos centro) {
+        String[][] itens = {{"minecraft:bread", "Pão"}, {"minecraft:iron_ingot", "Ferro"}, {"minecraft:paper", "Papel"}};
+        Mercado m = Mercado.get(w);
+        BlockPos base = centro.withY(chao(w, centro.getX(), centro.getZ()) + 1);
+        for (int i = 0; i < 3; i++) {
+            BlockPos p = base.add(i - 1, 0, -5);
+            if (!(w.getBlockEntity(p) instanceof SignBlockEntity)) {
+                if (!w.getBlockState(p).isReplaceable()) continue;
+                set(w, p, Blocks.OAK_SIGN.getDefaultState());
+            }
+            int preco = Loja.unitario(Loja.precoBase(itens[i][0]), m.bruto(centro, itens[i][0]));
+            escrever(w, p, "Preço de hoje", itens[i][1], preco + " moedas");
+        }
+    }
+
+    /** Procura um espaço livre de 9x9; se a vila estiver cheia, constrói do lado de fora. */
+    static BlockPos vaga(ServerWorld world, BlockPos centro, Random r) {
+        for (int t = 0; t < 300; t++) {
+            double ang = r.nextDouble() * Math.PI * 2, dist = 12 + r.nextDouble() * 26;
+            BlockPos c = centro.add((int) (Math.cos(ang) * dist), 0, (int) (Math.sin(ang) * dist));
+            boolean livre = true;
+            for (int x = -4; x <= 4 && livre; x++) {
+                for (int z = -4; z <= 4 && livre; z++) {
+                    int y = chao(world, c.getX() + x, c.getZ() + z);
+                    for (int h = 1; h <= 3; h++) {
+                        BlockState s = world.getBlockState(new BlockPos(c.getX() + x, y + h, c.getZ() + z));
+                        if (!s.isReplaceable()) livre = false;
+                    }
+                    if (world.getBlockState(new BlockPos(c.getX() + x, y, c.getZ() + z)).isOf(Blocks.FARMLAND)) livre = false;
+                }
+            }
+            if (livre) return c;
+        }
+        double ang = r.nextDouble() * Math.PI * 2;
+        return centro.add((int) (Math.cos(ang) * 52), 0, (int) (Math.sin(ang) * 52));
+    }
+
+    /** Prédio de um ofício novo, com o seu trabalhador. */
+    static void anexo(ServerWorld world, BlockPos centro, Tema tema, String cargo, Block bancada) {
+        Random r = new Random();
+        BlockPos c = vaga(world, centro, r);
+        List<BlockPos> ajustar = new ArrayList<>();
+        Lote l = new Lote(world, c.withY(chao(world, c.getX(), c.getZ())).add(-2, 0, -2),
+                Direction.EAST, Direction.SOUTH, ajustar);
+        l.preparar(5, 5, Blocks.COBBLESTONE);
+        casa(l, 5, 5, tema, bancada, r);
+        escada(l, 2, 5, tema);
+        String nome = NOMES[r.nextInt(NOMES.length)];
+        morador(world, l.p(2, 1, 2), cargo + " " + nome, VillagerProfession.NITWIT);
+        l.placa(3, 5, cargo, nome, tema.nome);
+        ajustar.forEach(p -> set(world, p, Block.postProcessState(world.getBlockState(p), world, p)));
+    }
+
+    static void torre(ServerWorld world, BlockPos centro) {
+        BlockPos c = vaga(world, centro, new Random());
+        BlockPos base = c.withY(chao(world, c.getX(), c.getZ()));
+        for (int y = 1; y <= 12; y++) {
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    boolean parede = Math.abs(x) == 2 || Math.abs(z) == 2;
+                    boolean porta = y <= 2 && x == 0 && z == 2;
+                    Block b = y == 10 ? Blocks.SPRUCE_PLANKS : y < 10 && parede && !porta ? Blocks.STONE_BRICKS
+                            : y == 11 && parede && (x + z) % 2 == 0 ? Blocks.STONE_BRICKS : Blocks.AIR;
+                    set(world, base.add(x, y, z), b.getDefaultState());
+                }
+            }
+        }
+        set(world, base.add(0, 11, 0), Blocks.LANTERN.getDefaultState());
+        EntityType.IRON_GOLEM.spawn(world, base.add(0, 1, 4), SpawnReason.EVENT);
+    }
+
+    static void postes(ServerWorld world, BlockPos centro) {
+        for (int g = 0; g < 360; g += 45) {
+            int x = centro.getX() + (int) (Math.cos(Math.toRadians(g)) * 9);
+            int z = centro.getZ() + (int) (Math.sin(Math.toRadians(g)) * 9);
+            BlockPos p = new BlockPos(x, chao(world, x, z), z);
+            if (!world.getBlockState(p.up()).isReplaceable()) continue;
+            set(world, p.up(), Blocks.COBBLESTONE_WALL.getDefaultState());
+            set(world, p.up(2), Blocks.COBBLESTONE_WALL.getDefaultState());
+            set(world, p.up(3), Blocks.LANTERN.getDefaultState());
+        }
     }
 
     /** Degraus da porta até o chão. */
@@ -430,6 +566,52 @@ public final class Vila {
             }
         }
         l.b(6, 1, 6, Blocks.BELL);
+        for (int i = 2; i <= 4; i++) {
+            l.b(i, 1, -1, Blocks.SPRUCE_STAIRS.getDefaultState().with(StairsBlock.FACING, Direction.NORTH));
+            l.b(i, 1, 7, Blocks.SPRUCE_STAIRS.getDefaultState().with(StairsBlock.FACING, Direction.SOUTH));
+        }
+        for (int x : new int[]{-1, 7}) {
+            for (int z : new int[]{-1, 7}) {
+                l.b(x, 1, z, Blocks.COBBLESTONE_WALL);
+                l.b(x, 2, z, Blocks.COBBLESTONE_WALL);
+                l.b(x, 3, z, Blocks.LANTERN);
+            }
+            l.b(x, 1, 3, Blocks.FLOWERING_AZALEA);
+        }
+        switch (t) {
+            case FAZENDEIRA -> {
+                for (int x : new int[]{1, 5}) for (int z : new int[]{1, 5}) for (int y = 2; y <= 3; y++) l.b(x, y, z, Blocks.OAK_FENCE);
+                for (int x = 1; x <= 5; x++) for (int z = 1; z <= 5; z++) l.b(x, 4, z, Blocks.BRICK_SLAB);
+            }
+            case LENHADORA -> {
+                for (int y = 1; y <= 8; y++) l.b(3, y, 3, Blocks.OAK_LOG);
+                BlockState folha = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
+                for (int x = -3; x <= 3; x++) {
+                    for (int y = -2; y <= 3; y++) {
+                        for (int z = -3; z <= 3; z++) {
+                            if (x * x + y * y * 2 + z * z <= 11 && (x != 0 || z != 0 || y > 0)) l.b(3 + x, 8 + y, 3 + z, folha);
+                        }
+                    }
+                }
+            }
+            case PESQUEIRA -> {
+                for (int y = 1; y <= 9; y++) l.b(3, y, 3, y % 3 == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE);
+                l.b(3, 10, 3, Blocks.SEA_LANTERN);
+                l.b(3, 11, 3, Blocks.PRISMARINE_SLAB);
+            }
+            case BIBLIOTECA -> {
+                l.b(3, 6, 2, Blocks.GOLD_BLOCK);
+                l.b(3, 6, 4, Blocks.GOLD_BLOCK);
+            }
+            case MINERADORA -> {
+                for (int y = 1; y <= 3; y++) {
+                    l.b(1, y, 5, Blocks.SPRUCE_LOG);
+                    l.b(5, y, 5, Blocks.SPRUCE_LOG);
+                }
+                for (int x = 1; x <= 5; x++) l.b(x, 4, 5, Blocks.SPRUCE_PLANKS);
+                for (int x = 2; x <= 4; x++) l.b(x, 1, 6, Blocks.RAIL);
+            }
+        }
     }
 
     private static VillagerEntity morador(ServerWorld world, BlockPos p, String nome,

@@ -11,6 +11,8 @@ import net.minecraft.block.BlockState;
 import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.ai.brain.WalkTarget;
 import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -139,6 +141,7 @@ public final class Cidade {
             else if (!mao.getComponentChanges().isEmpty()) aviso(p, "Itens encantados, usados ou renomeados não podem.");
             else {
                 l[0] = p.getUuidAsString();
+                Vila.escrever(w, pos.south(), "Loja de", p.getName().getString(), "");
                 l[1] = id;
                 qtd += mao.getCount();
                 mao.setCount(0);
@@ -159,6 +162,7 @@ public final class Cidade {
     private static void tick(ServerWorld w) {
         if (w.getTime() % 20 != 0) return;
         Mercado m = Mercado.get(w);
+        m.lojas.keySet().forEach(chave -> vitrine(w, m, chave));
         long dia = w.getTimeOfDay() / 24000, hora = w.getTimeOfDay() % 24000;
         if (dia != diaAtendido) {
             diaAtendido = dia;
@@ -170,6 +174,28 @@ public final class Cidade {
         }
         // Uma vez por dia, casas à venda podem ganhar morador se houver comida
         if (w.getTime() % 1200 == 0) mudancas(w, m, dia);
+    }
+
+    /** Mostra o item à venda flutuando sobre o balcão. */
+    private static void vitrine(ServerWorld w, Mercado m, String chave) {
+        BlockPos pos = ler(chave);
+        if (!w.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) return;
+        String[] l = loja(m, chave);
+        boolean mostrar = !l[1].isEmpty() && w.getBlockState(pos).isOf(balcao);
+        var atuais = w.getEntitiesByType(EntityType.ITEM, e -> e.getCommandTags().contains("ev_vitrine")
+                && e.squaredDistanceTo(pos.toCenterPos()) < 4);
+        for (ItemEntity e : atuais) {
+            if (mostrar && Registries.ITEM.getId(e.getStack().getItem()).toString().equals(l[1])) return;
+            e.discard();
+        }
+        if (!mostrar) return;
+        ItemEntity e = new ItemEntity(w, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5,
+                new ItemStack(Registries.ITEM.get(Identifier.of(l[1]))), 0, 0, 0);
+        e.setNoGravity(true);
+        e.setPickupDelayInfinite();
+        e.setNeverDespawn();
+        e.addCommandTag("ev_vitrine");
+        w.spawnEntity(e);
     }
 
     private static void visitar(ServerWorld w, Mercado m, String chave) {
