@@ -1,2 +1,2 @@
-{"schemaVersion":1,"id":"economiaviva","version":"1.0.2","name":"Economia Viva","environment":"*",
+{"schemaVersion":1,"id":"economiaviva","version":"1.0.4","name":"Economia Viva","environment":"*",
 "entrypoints":{"main":["br.economiaviva.EconomiaViva"],"client":["br.economiaviva.Cliente"]},"depends":{"fabricloader":">=0.16.0","minecraft":"~1.21.6","java":">=21","fabric-api":"*"}}

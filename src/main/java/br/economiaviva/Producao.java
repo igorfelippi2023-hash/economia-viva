@@ -48,6 +48,14 @@ public final class Producao {
             }
         }
         if (world.getTime() % 300 == 0) Loja.entreVillagers(world);
+        if (world.getTime() % 1200 == 0) {
+            for (BlockPos c : m.vilas().values()) {
+                for (var item : Rede.COTADOS) {
+                    String id = net.minecraft.registry.Registries.ITEM.getId(item).toString();
+                    m.anotar(c, id, Loja.unitario(Loja.precoBase(id), m.bruto(c, id)));
+                }
+            }
+        }
         Falas.tick(world);
         if (reset) evento(world, m);
     }

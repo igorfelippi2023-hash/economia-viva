@@ -163,7 +163,7 @@ public final class Loja {
     static void acao(ServerPlayerEntity p, String texto) {
         String[] a = texto.split("\\|");
         if (a[0].equals("lista")) {
-            abrirLista(p);
+            Rede.enviarCelular(p);
             return;
         }
         if (a.length < 2) return;

@@ -14,7 +14,7 @@ public class CelularItem extends Item {
 
     @Override
     public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        if (user instanceof ServerPlayerEntity p) Loja.abrirLista(p);
+        if (user instanceof ServerPlayerEntity p) Rede.enviarCelular(p);
         return ActionResult.SUCCESS;
     }
 }

@@ -110,8 +110,9 @@ public final class Vila {
         for (int t = 0; t < 6000 && lotes.size() < 18; t++) {
             double ang = r.nextDouble() * Math.PI * 2, dist = 14 + r.nextDouble() * 24;
             BlockPos c = centro.add((int) (Math.cos(ang) * dist), 0, (int) (Math.sin(ang) * dist));
-            int minimo = t < 2500 ? 12 : 10;
-            if (lotes.stream().allMatch(o -> Math.max(Math.abs(o.getX() - c.getX()), Math.abs(o.getZ() - c.getZ())) >= minimo)) {
+            int minimo = t < 2500 ? 12 : 11;
+            if (Math.max(Math.abs(c.getX() - centro.getX()), Math.abs(c.getZ() - centro.getZ())) >= 12
+                    && lotes.stream().allMatch(o -> Math.max(Math.abs(o.getX() - c.getX()), Math.abs(o.getZ() - c.getZ())) >= minimo)) {
                 lotes.add(c);
             }
         }
@@ -400,32 +401,39 @@ public final class Vila {
         }
     }
 
-    /** Procura um espaço livre de 9x9; se a vila estiver cheia, constrói do lado de fora. */
+    /** Procura um quadrado de 11x11 só com terreno natural; devolve null se não houver. */
     static BlockPos vaga(ServerWorld world, BlockPos centro, Random r) {
-        for (int t = 0; t < 300; t++) {
-            double ang = r.nextDouble() * Math.PI * 2, dist = 12 + r.nextDouble() * 26;
+        for (int t = 0; t < 1500; t++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double dist = 14 + r.nextDouble() * (t < 900 ? 26 : 50); // depois tenta fora da cerca
             BlockPos c = centro.add((int) (Math.cos(ang) * dist), 0, (int) (Math.sin(ang) * dist));
-            boolean livre = true;
-            for (int x = -4; x <= 4 && livre; x++) {
-                for (int z = -4; z <= 4 && livre; z++) {
-                    int y = chao(world, c.getX() + x, c.getZ() + z);
-                    for (int h = 1; h <= 3; h++) {
-                        BlockState s = world.getBlockState(new BlockPos(c.getX() + x, y + h, c.getZ() + z));
-                        if (!s.isReplaceable()) livre = false;
-                    }
-                    if (world.getBlockState(new BlockPos(c.getX() + x, y, c.getZ() + z)).isOf(Blocks.FARMLAND)) livre = false;
-                }
-            }
-            if (livre) return c;
+            if (livre(world, c)) return c;
         }
-        double ang = r.nextDouble() * Math.PI * 2;
-        return centro.add((int) (Math.cos(ang) * 52), 0, (int) (Math.sin(ang) * 52));
+        return null;
+    }
+
+    private static boolean livre(ServerWorld world, BlockPos c) {
+        int base = chao(world, c.getX(), c.getZ());
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                if (!world.isChunkLoaded((c.getX() + x) >> 4, (c.getZ() + z) >> 4)) return false;
+                int y = chao(world, c.getX() + x, c.getZ() + z);
+                if (Math.abs(y - base) > 4) return false;
+                // telhado, cerca, horta ou rua: já tem construção ali
+                BlockState s = world.getBlockState(new BlockPos(c.getX() + x, y, c.getZ() + z));
+                if (!(s.isOf(Blocks.GRASS_BLOCK) || s.isOf(Blocks.DIRT) || s.isOf(Blocks.COARSE_DIRT)
+                        || s.isOf(Blocks.PODZOL) || s.isOf(Blocks.SAND) || s.isOf(Blocks.RED_SAND)
+                        || s.isOf(Blocks.STONE) || s.isOf(Blocks.GRAVEL) || s.isOf(Blocks.SNOW_BLOCK))) return false;
+            }
+        }
+        return true;
     }
 
     /** Prédio de um ofício novo, com o seu trabalhador. */
     static void anexo(ServerWorld world, BlockPos centro, Tema tema, String cargo, Block bancada) {
         Random r = new Random();
         BlockPos c = vaga(world, centro, r);
+        if (c == null) return;
         List<BlockPos> ajustar = new ArrayList<>();
         Lote l = new Lote(world, c.withY(chao(world, c.getX(), c.getZ())).add(-2, 0, -2),
                 Direction.EAST, Direction.SOUTH, ajustar);
@@ -440,6 +448,7 @@ public final class Vila {
 
     static void torre(ServerWorld world, BlockPos centro) {
         BlockPos c = vaga(world, centro, new Random());
+        if (c == null) return;
         BlockPos base = c.withY(chao(world, c.getX(), c.getZ()));
         for (int y = 1; y <= 12; y++) {
             for (int x = -2; x <= 2; x++) {

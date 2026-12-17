@@ -44,7 +44,9 @@ public class Mercado extends PersistentState {
             Codec.unboundedMap(Codec.STRING, Codec.STRING)
                     .optionalFieldOf("casas", Map.of()).forGetter(m -> m.casas),
             Codec.unboundedMap(Codec.STRING, Codec.STRING)
-                    .optionalFieldOf("lojas", Map.of()).forGetter(m -> m.lojas)
+                    .optionalFieldOf("lojas", Map.of()).forGetter(m -> m.lojas),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING)
+                    .optionalFieldOf("historico", Map.of()).forGetter(m -> m.historico)
     ).apply(i, Mercado::new));
 
     private static final PersistentStateType<Mercado> TIPO =
@@ -64,7 +66,23 @@ public class Mercado extends PersistentState {
     final Map<String, String> casas = new HashMap<>();
     final Map<String, String> lojas = new HashMap<>();
 
+    private final Map<String, String> historico = new HashMap<>();
+
     public Mercado() {}
+
+    /** Guarda os últimos 20 preços de um item na vila. */
+    public void anotar(BlockPos p, String item, int preco) {
+        List<String> h = new ArrayList<>(List.of(historico(p, item).split(",")));
+        h.removeIf(String::isEmpty);
+        h.add(String.valueOf(preco));
+        while (h.size() > 20) h.remove(0);
+        historico.put(chave(p) + "|" + item, String.join(",", h));
+        markDirty();
+    }
+
+    public String historico(BlockPos p, String item) {
+        return historico.getOrDefault(chave(p) + "|" + item, "");
+    }
 
     /** Vilas já criadas: nome e centro. */
     public Map<String, BlockPos> vilas() {
@@ -89,7 +107,8 @@ public class Mercado extends PersistentState {
         return chave(p);
     }
 
-    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis, Map<String, Integer> cart, Map<String, String> cas, Map<String, String> loj) {
+    private Mercado(List<Area> a, Map<String, Map<String, Double>> d, Map<String, Long> t, List<String> k, long per, Map<String, Long> vis, Map<String, Integer> cart, Map<String, String> cas, Map<String, String> loj, Map<String, String> his) {
+        historico.putAll(his);
         casas.putAll(cas);
         lojas.putAll(loj);
         carteiras.putAll(cart);

@@ -96,6 +96,38 @@ public final class Rede {
         public Id<Troca> getId() { return ID; }
     }
 
+    /** Linhas: T|vila, J|x|z, P|item|preço|estoque|histórico, V|nome|x|z, A|uuid|nome. */
+    public record Celular(List<String> dados) implements CustomPayload {
+        public static final Id<Celular> ID = new Id<>(EconomiaViva.id("celular"));
+        static final PacketCodec<RegistryByteBuf, Celular> CODEC = PacketCodec.tuple(
+                PacketCodecs.STRING.collect(PacketCodecs.toList()), Celular::dados, Celular::new);
+        public Id<Celular> getId() { return ID; }
+    }
+
+    static final List<net.minecraft.item.Item> COTADOS = List.of(Items.BREAD, Items.WHEAT, Items.CARROT,
+            Items.POTATO, Items.PAPER, Items.COAL, Items.IRON_INGOT, Items.OAK_LOG, Items.COD);
+
+    static void enviarCelular(ServerPlayerEntity p) {
+        ServerWorld w = (ServerWorld) p.getWorld();
+        Mercado m = Mercado.get(w);
+        BlockPos pos = p.getBlockPos();
+        List<String> d = new ArrayList<>();
+        d.add("T|" + m.nome(pos));
+        d.add("J|" + pos.getX() + "|" + pos.getZ());
+        for (var item : COTADOS) {
+            String id = Registries.ITEM.getId(item).toString();
+            d.add("P|" + id + "|" + Loja.unitario(Loja.precoBase(id), m.bruto(pos, id)) + "|" + m.estoque(pos, id)
+                    + "|" + m.historico(pos, id));
+        }
+        m.vilas().forEach((nome, c) -> d.add("V|" + nome + "|" + c.getX() + "|" + c.getZ()));
+        for (var v : Producao.villagers(w)) {
+            if (v.squaredDistanceTo(p) > 128 * 128 || Loja.bens(Producao.profissao(v)).isEmpty()) continue;
+            String nome = v.getCustomName() != null ? v.getCustomName().getString() : "Aldeão";
+            d.add("A|" + v.getUuidAsString() + "|" + nome + " - " + Loja.emPortugues(Producao.profissao(v)));
+        }
+        ServerPlayNetworking.send(p, new Celular(d));
+    }
+
     static boolean podeDemarcar(ServerPlayerEntity p) {
         return p.hasPermissionLevel(2) || ((ServerWorld) p.getWorld()).getServer().isSingleplayer();
     }
@@ -132,6 +164,7 @@ public final class Rede {
         PayloadTypeRegistry.playC2S().register(Nome.ID, Nome.CODEC);
         PayloadTypeRegistry.playS2C().register(Tela.ID, Tela.CODEC);
         PayloadTypeRegistry.playS2C().register(Troca.ID, Troca.CODEC);
+        PayloadTypeRegistry.playS2C().register(Celular.ID, Celular.CODEC);
         PayloadTypeRegistry.playC2S().register(Acao.ID, Acao.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Acao.ID, (payload, ctx) -> Loja.acao(ctx.player(), payload.acao()));
         ServerPlayNetworking.registerGlobalReceiver(Pedir.ID,
